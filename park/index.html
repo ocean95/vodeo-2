@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>모리의 공원 산책</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#9fd3f5;font-family:'Malgun Gothic',sans-serif}
+  canvas{display:block;width:100vw;height:100vh;object-fit:contain;touch-action:none}
+  #panel{position:fixed;top:12px;right:12px;width:230px;max-height:calc(100vh - 44px);overflow:auto;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.9);box-shadow:0 4px 18px rgba(0,0,0,.18);font-size:13px;color:#222}
+  #panel h1{font-size:15px;margin:0 0 8px}
+  .row{display:flex;gap:6px;margin:6px 0;flex-wrap:wrap}
+  button{flex:1;padding:7px 6px;border:1px solid #c9c2b3;border-radius:8px;background:#fff;cursor:pointer;font:inherit}
+  button.on{background:#2f9e8f;border-color:#2f9e8f;color:#fff}
+  #rec{background:#c8443c;border-color:#c8443c;color:#fff}
+  label{display:block;margin-top:8px}
+  label span{float:right;color:#666}
+  input[type=range]{width:100%}
+  p{margin:8px 0 0;color:#555;line-height:1.5;font-size:12px}
+  #msg{position:fixed;left:12px;bottom:12px;padding:8px 14px;border-radius:10px;background:rgba(0,0,0,.65);color:#fff;font-size:13px}
+  #msg:empty{display:none}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+"three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<div id="panel">
+  <h1>🎥 카메라 조정</h1>
+  <div class="row">
+    <button data-mode="orbit" class="on">오르비샷</button>
+    <button data-mode="free">직접 조정</button>
+  </div>
+  <div class="row">
+    <button data-view="0">정면</button><button data-view="90">옆</button><button data-view="180">뒤</button><button data-view="top">위</button>
+  </div>
+  <label>회전 속도 <span id="v_orbit"></span><input id="orbit" type="range" min="-60" max="60" value="18"></label>
+  <label>거리 <span id="v_dist"></span><input id="dist" type="range" min="40" max="260" value="85"></label>
+  <label>높이 각도 <span id="v_elev"></span><input id="elev" type="range" min="0" max="80" value="16"></label>
+  <label>렌즈(화각) <span id="v_fov"></span><input id="fov" type="range" min="20" max="80" value="40"></label>
+  <label>걷는 속도 <span id="v_walk"></span><input id="walk" type="range" min="0" max="200" value="100"></label>
+  <div class="row"><button id="pause">일시정지</button></div>
+  <div class="row"><button id="rec">● 한 바퀴 녹화</button></div>
+  <p>마우스 왼쪽 끌기: 돌려 보기<br>휠: 가까이·멀리<br>스페이스: 일시정지 · H: 메뉴 숨기기</p>
+</div>
+<div id="msg"></div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const renderer = new THREE.WebGLRenderer({ antialias:true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#9fd3f5');
+scene.fog = new THREE.Fog('#bfe2f7', 450, 1100);
+const camera = new THREE.PerspectiveCamera(40, 1, 1, 3000);
+
+scene.add(new THREE.HemisphereLight('#dff1ff', '#6b8f4e', 1.5));
+const sun = new THREE.DirectionalLight('#fff1d6', 2.1);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left:-170, right:170, top:170, bottom:-170, near:1, far:600 });
+sun.shadow.bias = -0.0008;
+scene.add(sun, sun.target);
+
+/* ---------- 공통 도구 ---------- */
+let seed = 7;
+const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const mats = new Map();
+const mat = c => mats.get(c) || mats.set(c, new THREE.MeshLambertMaterial({ color:c })).get(c);
+const unit = new THREE.BoxGeometry(1, 1, 1);
+function box(parent, w, h, d, color, x, y, z, shadow = true) {
+  const m = new THREE.Mesh(unit, typeof color === 'string' ? mat(color) : color);
+  m.scale.set(w, h, d); m.position.set(x, y, z);
+  m.castShadow = shadow; m.receiveShadow = true;
+  parent.add(m); return m;
+}
+function group(parent, x = 0, y = 0, z = 0) {
+  const g = new THREE.Group(); g.position.set(x, y, z); parent.add(g); return g;
+}
+
+/* ---------- 공원 ---------- */
+const R = 190;                      // 산책길 반지름
+
+function pixelTexture(colors, size, repeat) {
+  const c = document.createElement('canvas'); c.width = c.height = size;
+  const g = c.getContext('2d');
+  for (let x = 0; x < size; x++) for (let y = 0; y < size; y++) {
+    g.fillStyle = colors[Math.floor(rand() * colors.length)]; g.fillRect(x, y, 1, 1);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace; t.magFilter = THREE.NearestFilter;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(repeat, repeat);
+  return t;
+}
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(2600, 2600),
+  new THREE.MeshLambertMaterial({ map: pixelTexture(['#6fae4a','#69a645','#75b54f','#66a043'], 32, 14) }));
+ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+
+// 산책길: 작은 돌 블록을 둥글게 깔기
+const stones = ['#d8c7a3','#cdbb96','#e0d1ae','#c6b28c'];
+for (let r = R - 21; r <= R + 21; r += 7) {
+  const n = Math.floor(2 * Math.PI * r / 7);
+  for (let i = 0; i < n; i++) {
+    const a = i / n * Math.PI * 2;
+    const edge = r < R - 17 || r > R + 17;
+    const m = box(scene, 6.8, edge ? 1.6 : 0.6, 6.8, edge ? '#a89b82' : stones[Math.floor(rand()*4)],
+      Math.sin(a) * r, edge ? 0.4 : 0, Math.cos(a) * r, false);
+    m.rotation.y = a;
+  }
+}
+
+const blockers = [];                // 화면을 가릴 수 있는 물체: [묶음, 반지름, 높이]
+function tree(x, z) {
+  const t = group(scene, x, 0, z), h = 30 + rand() * 16;
+  const leaf = [['#3f8f3a','#4ea344'],['#2f7d4a','#3b9158'],['#5a9e34','#6fb540'],['#e59ab4','#f0b3c8']][rand() < .12 ? 3 : Math.floor(rand()*3)];
+  box(t, 9, h, 9, '#7a5433', 0, h/2, 0);
+  box(t, 34, 16, 34, leaf[0], 0, h + 5, 0);
+  box(t, 26, 12, 26, leaf[1], 0, h + 18, 0);
+  box(t, 14, 9, 14, leaf[0], 0, h + 28, 0);
+  for (let i = 0; i < 6; i++)
+    box(t, 9, 9, 9, leaf[i % 2], (rand()-.5)*36, h + 2 + rand()*18, (rand()-.5)*36);
+  t.rotation.y = rand() * Math.PI;
+  blockers.push([t, 24, h + 34]);
+}
+// 나무는 길에서 떨어진 곳에만 심어 카메라를 가리지 않게
+const spots = [];
+for (let i = 0; spots.length < 130 && i < 3000; i++) {
+  const a = rand() * Math.PI * 2, r = 30 + Math.sqrt(rand()) * 520;
+  const x = Math.sin(a) * r, z = Math.cos(a) * r;
+  if (Math.abs(r - R) < 85 || r < 100 || spots.some(p => Math.hypot(p[0]-x, p[1]-z) < 46)) continue;
+  spots.push([x, z]); tree(x, z);
+}
+
+function bench(a, r) {
+  const b = group(scene, Math.sin(a)*r, 0, Math.cos(a)*r);
+  b.rotation.y = r > R ? a + Math.PI : a;
+  for (const x of [-11, 11]) { box(b, 2, 7, 8, '#4a4a52', x, 3.5, 0); box(b, 2, 9, 2, '#4a4a52', x, 11, -4); }
+  for (const z of [-2.6, 0.2, 3]) box(b, 28, 1.4, 2.4, '#b9813f', 0, 7.6, z);
+  for (const y of [11.5, 14.6]) box(b, 28, 2.4, 1.4, '#a86f31', 0, y, -4.6);
+}
+function lamp(a, r) {
+  const l = group(scene, Math.sin(a)*r, 0, Math.cos(a)*r);
+  box(l, 6, 3, 6, '#3c3f47', 0, 1.5, 0); box(l, 2.4, 44, 2.4, '#3c3f47', 0, 23, 0);
+  box(l, 8, 9, 8, new THREE.MeshBasicMaterial({ color:'#ffe9a3' }), 0, 49, 0);
+  box(l, 11, 2, 11, '#3c3f47', 0, 54.5, 0);
+  blockers.push([l, 8, 56]);
+}
+for (let i = 0; i < 8; i++) {
+  const a = i / 8 * Math.PI * 2;
+  lamp(a, R + 28); bench(a + Math.PI / 8, i % 2 ? R + 36 : R - 36);
+}
+
+// 꽃과 풀
+const petals = ['#ff6b6b','#ffd93d','#ffffff','#c78bff','#ff9ecb'];
+for (let i = 0; i < 700; i++) {
+  const a = rand()*Math.PI*2, r = 60 + Math.sqrt(rand())*380;
+  if (Math.abs(r - R) < 27) continue;
+  const x = Math.sin(a)*r, z = Math.cos(a)*r;
+  box(scene, .8, 3, .8, '#3f8f3a', x, 1.5, z, false);
+  if (i % 2) box(scene, 2.6, 2, 2.6, petals[i % 5], x, 3.6, z, false);
+  else box(scene, 2.2, 2, 2.2, '#57a03e', x + 1, 1, z + 1, false);
+}
+
+// 가운데 연못과 분수
+const water = new THREE.MeshLambertMaterial({ color:'#4fb3e8', transparent:true, opacity:.85 });
+for (let x = -64; x <= 64; x += 8) for (let z = -64; z <= 64; z += 8) {
+  const d = Math.hypot(x, z);
+  if (d < 56) box(scene, 8, 1, 8, water, x, .5, z, false);
+  else if (d < 66) box(scene, 8, 5, 8, '#b9bcc4', x, 2.5, z);
+}
+box(scene, 18, 14, 18, '#b9bcc4', 0, 7, 0); box(scene, 28, 4, 28, '#d3d6dc', 0, 16, 0); box(scene, 8, 14, 8, '#b9bcc4', 0, 24, 0);
+const drops = Array.from({ length:90 }, () => ({
+  m: box(scene, 2.2, 2.2, 2.2, water, 0, 30, 0, false), t: rand(), a: rand()*Math.PI*2, s: 14 + rand()*22 }));
+
+// 구름
+const clouds = group(scene);
+for (let i = 0; i < 16; i++) {
+  const c = group(clouds, (rand()-.5)*1400, 230 + rand()*90, (rand()-.5)*1400);
+  const m = new THREE.MeshBasicMaterial({ color:'#ffffff', fog:false });
+  box(c, 70, 14, 40, m, 0, 0, 0, false); box(c, 40, 14, 30, m, 30, 7, 8, false); box(c, 36, 10, 28, m, -36, -1, -6, false);
+}
+
+/* ---------- 모리 (캐릭터 시트와 같은 색·무늬) ---------- */
+const C = { skin:'#f1c29a', hair:'#d9622b', top:'#2f9e8f', topd:'#227468', pants:'#3d4766', boot:'#5a3b28',
+  gog:'#4a4a52', lens:'#8fd8f5', bag:'#b9813f', bagd:'#8a5c2a', eye:'#2b2118', white:'#ffffff', mouth:'#a84b3c' };
+
+// 면마다 그림을 그려 붙인 상자. 면 순서: +x, -x, 위, 아래, 앞, 뒤
+function painted(parent, w, h, d, paint, x, y, z) {
+  const faces = [['right',d,h],['left',d,h],['top',w,d],['bottom',w,d],['front',w,h],['back',w,h]];
+  const materials = faces.map(([name, fw, fh]) => {
+    const c = document.createElement('canvas'); c.width = fw*2; c.height = fh*2;
+    const g = c.getContext('2d');
+    for (let i = 0; i < fw*2; i++) for (let j = 0; j < fh*2; j++) {
+      g.fillStyle = paint(name, (i+.5)/2, (j+.5)/2, fw, fh); g.fillRect(i, j, 1, 1);
+      const n = ((Math.floor(i/2)*7 + Math.floor(j/2)*13) % 5) - 2;
+      g.fillStyle = n > 0 ? `rgba(255,255,255,${n*.018})` : `rgba(0,0,0,${-n*.018})`; g.fillRect(i, j, 1, 1);
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace; t.magFilter = THREE.NearestFilter;
+    return new THREE.MeshLambertMaterial({ map:t });
+  });
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), materials);
+  m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m;
+}
+
+function headPaint(f, u, v, w) {
+  if (f === 'top') return C.hair;
+  if (f === 'back') return (v < 7 || (u > 2 && u < 6)) ? C.hair : C.skin;
+  if (f === 'left' || f === 'right') {
+    const d = f === 'right' ? u : w - u;
+    if (v < 2 || (d > 4 && v < 5) || (d > 6 && v < 7)) return C.hair;
+    return (d > 3.5 && d < 5 && v > 4 && v < 6) ? '#d9ae8b' : C.skin;
+  }
+  if (f === 'bottom') return C.skin;
+  const x = Math.floor(u);
+  if (v < 2 || (x === 0 && v < 5) || (x === 7 && v < 4) || (v < 3 && (x === 1 || x === 2))) return C.hair;
+  const eye = (u >= 1 && u < 3) || (u >= 5 && u < 7);
+  const pupil = (u >= 2 && u < 3) || (u >= 5 && u < 6);
+  if (v >= 4 && v < 5 && eye) return pupil ? C.eye : C.white;
+  if (v >= 6 && v < 7 && u >= 2.5 && u < 5.5) return C.mouth;
+  return C.skin;
+}
+function bodyPaint(f, u, v) {
+  if (v > 11 && f !== 'top') return C.boot;
+  if (f === 'front') {
+    if (v < 1 && u > 2 && u < 6) return C.skin;
+    if (v < 2 && u > 1 && u < 7) return C.topd;
+    if (v > 2 && v < 5 && ((u > 2 && u < 3) || (u > 5 && u < 6))) return C.white;
+    if (v > 7 && v < 10 && u > 1 && u < 7) return C.topd;
+  }
+  return C.top;
+}
+const armPaint = (f, u, v) => f === 'bottom' ? C.skin : f === 'top' ? C.top : v > 9 ? C.skin : v > 8 ? C.topd : C.top;
+const legPaint = (f, u, v) => (f === 'bottom' || (v > 9 && f !== 'top')) ? C.boot : C.pants;
+
+const mori = group(scene);
+const hips = group(mori);                 // 위아래 흔들림 담당
+painted(hips, 8, 12, 4, bodyPaint, 0, 18, 0);
+box(hips, 7, 9, 2.8, C.bag, 0, 18.5, -3.4); box(hips, 7.4, 3.3, 3.2, C.bagd, 0, 21.7, -3.6);
+box(hips, 1.6, 2, .4, '#f2cf4a', 0, 20, -5.4); box(hips, 5, 3, .6, C.bagd, 0, 16.3, -5.1);
+
+const head = group(hips, 0, 24, 0);
+painted(head, 8, 8, 8, headPaint, 0, 4, 0);
+box(head, 8.8, 1.6, 8.8, C.hair, 0, 7.8, 0); box(head, 8.8, 4, .6, C.hair, 0, 5, -4.3); box(head, 4, .8, 3, C.hair, -1, 9, 1.5);
+box(head, 9.2, 1, .5, C.gog, 0, 6.1, 4.25);
+for (const x of [-2, 2]) { box(head, 2.8, 2.2, .9, C.gog, x, 6.1, 4.55); box(head, 1.8, 1.2, .3, C.lens, x, 6.1, 5.15); }
+
+const limb = (px, py, x, paint) => { const g = group(hips, px, py, 0); painted(g, 4, 12, 4, paint, x - px, 18 - py - (paint === legPaint ? 12 : 0), 0); return g; };
+const armR = limb(-5, 22, -6, armPaint), armL = limb(5, 22, 6, armPaint);
+const legR = limb(-2, 12, -2, legPaint), legL = limb(2, 12, 2, legPaint);
+
+/* ---------- 카메라 ---------- */
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.enablePan = false;
+controls.minDistance = 40; controls.maxDistance = 260;
+controls.minPolarAngle = THREE.MathUtils.degToRad(10);
+controls.maxPolarAngle = THREE.MathUtils.degToRad(90);
+
+const $ = id => document.getElementById(id);
+const state = { mode:'orbit', paused:false, travel:0, time:0, dragging:false };
+const target = new THREE.Vector3();
+const offset = new THREE.Spherical();
+
+function getOffset() { return offset.setFromVector3(camera.position.clone().sub(controls.target)); }
+function setOffset({ radius, phi, theta }) {
+  camera.position.setFromSphericalCoords(radius, phi, theta).add(controls.target);
+  camera.lookAt(controls.target);
+}
+function labels() {
+  $('v_orbit').textContent = $('orbit').value + '°/초';
+  $('v_dist').textContent = $('dist').value;
+  $('v_elev').textContent = $('elev').value + '°';
+  $('v_fov').textContent = $('fov').value + '°';
+  $('v_walk').textContent = $('walk').value + '%';
+}
+function applySliders(id) {
+  const o = getOffset();
+  if (id === 'dist') o.radius = +$('dist').value;
+  if (id === 'elev') o.phi = THREE.MathUtils.degToRad(90 - $('elev').value);
+  if (id === 'dist' || id === 'elev') setOffset(o);
+  camera.fov = +$('fov').value; camera.updateProjectionMatrix();
+  labels();
+}
+function setMode(mode) {
+  state.mode = mode;
+  document.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('on', b.dataset.mode === mode));
+}
+document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => setMode(b.dataset.mode));
+document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => {
+  setMode('free');
+  const o = getOffset();
+  if (b.dataset.view === 'top') o.phi = THREE.MathUtils.degToRad(15);
+  else { o.theta = mori.rotation.y + THREE.MathUtils.degToRad(+b.dataset.view); o.phi = THREE.MathUtils.degToRad(78); }
+  setOffset(o);
+});
+for (const id of ['orbit','dist','elev','fov','walk']) $(id).oninput = () => applySliders(id);
+controls.addEventListener('start', () => state.dragging = true);
+controls.addEventListener('end', () => state.dragging = false);
+
+function togglePause() { state.paused = !state.paused; $('pause').textContent = state.paused ? '다시 재생' : '일시정지'; }
+$('pause').onclick = togglePause;
+addEventListener('keydown', e => {
+  if (e.code === 'Space') { e.preventDefault(); togglePause(); }
+  if (e.code === 'KeyH') $('panel').hidden = !$('panel').hidden;
+});
+
+/* ---------- 녹화: 1920×1080, 카메라가 한 바퀴 도는 동안 ---------- */
+let recorder = null, recLeft = 0;
+function resize() {
+  if (recorder) return;
+  renderer.setSize(innerWidth, innerHeight, false);
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize);
+
+$('rec').onclick = () => {
+  if (recorder) { recorder.stop(); return; }
+  if (!window.MediaRecorder) { $('msg').textContent = '이 브라우저는 녹화를 지원하지 않아요.'; return; }
+  const type = ['video/mp4;codecs=avc1','video/webm;codecs=vp9','video/webm'].find(t => MediaRecorder.isTypeSupported(t));
+  const chunks = [];
+  renderer.setPixelRatio(1); renderer.setSize(1920, 1080, false);
+  camera.aspect = 16/9; camera.updateProjectionMatrix();
+  setMode('orbit'); state.paused = false; $('pause').textContent = '일시정지';
+  const speed = Math.abs(+$('orbit').value);
+  recLeft = speed >= 6 ? 360 / speed : 20;
+  recorder = new MediaRecorder(renderer.domElement.captureStream(60), { mimeType:type, videoBitsPerSecond:12e6 });
+  recorder.ondataavailable = e => chunks.push(e.data);
+  recorder.onstop = () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(chunks, { type }));
+    a.download = 'mori_park_walk.' + (type.includes('mp4') ? 'mp4' : 'webm');
+    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    recorder = null; $('rec').textContent = '● 한 바퀴 녹화';
+    $('msg').textContent = '저장했어요: ' + a.download + ' (다운로드 폴더를 확인해 주세요)';
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); resize();
+  };
+  recorder.start(500);
+  $('rec').textContent = '■ 녹화 멈추고 저장';
+};
+
+/* ---------- 움직임 ---------- */
+const SWING = THREE.MathUtils.degToRad(34);
+const STRIDE = 4 * 12 * Math.sin(SWING);   // 한 걸음 주기 동안 나아가는 거리 (발 미끄러짐 방지)
+const BASE_SPEED = 24;
+
+function update(dt) {
+  if (!state.paused) {
+    const speed = BASE_SPEED * $('walk').value / 100;
+    state.travel += speed * dt; state.time += dt;
+  }
+  const a = state.travel / R;                       // 길 위의 위치
+  mori.position.set(Math.sin(a)*R, .4, Math.cos(a)*R);
+  mori.rotation.y = a + Math.PI/2;                  // 진행 방향 바라보기
+
+  const amount = Math.min($('walk').value / 60, 1);
+  const s = Math.sin(state.travel / STRIDE * Math.PI * 2) * SWING * amount;
+  legR.rotation.x = s; legL.rotation.x = -s;
+  armR.rotation.x = -s * .9; armL.rotation.x = s * .9;
+  hips.position.y = -12 * (1 - Math.cos(s));
+  head.rotation.y = Math.sin(state.time * .7) * .16;
+
+  for (const d of drops) {
+    const t = (d.t + state.time * .8) % 1;
+    d.m.position.set(Math.cos(d.a)*d.s*t, 31 + 34*t - 62*t*t, Math.sin(d.a)*d.s*t);
+  }
+  clouds.position.x = Math.sin(state.time * .01) * 120;
+
+  // 카메라는 모리를 따라가며, 오르비 모드에서는 주위를 돌아요
+  target.set(mori.position.x, 20, mori.position.z);
+  camera.position.add(target.clone().sub(controls.target));
+  controls.target.copy(target);
+  if (state.mode === 'orbit' && !state.dragging && !state.paused) {
+    const o = getOffset();
+    o.theta += THREE.MathUtils.degToRad(+$('orbit').value) * dt;
+    setOffset(o);
+  }
+  controls.update();
+
+  const o = getOffset();                            // 마우스 조작을 슬라이더에 반영
+  $('dist').value = Math.round(o.radius);
+  $('elev').value = Math.round(90 - THREE.MathUtils.radToDeg(o.phi));
+  labels();
+
+  // 카메라와 모리 사이를 막는 나무·가로등은 잠깐 숨기기
+  const ex = camera.position.x, ez = camera.position.z, dx = target.x - ex, dz = target.z - ez;
+  for (const [g, r, h] of blockers) {
+    const k = THREE.MathUtils.clamp(((g.position.x-ex)*dx + (g.position.z-ez)*dz) / (dx*dx + dz*dz || 1), 0, .92);
+    const sight = camera.position.y + (target.y - camera.position.y) * k;
+    g.visible = Math.hypot(g.position.x - ex - dx*k, g.position.z - ez - dz*k) > r || sight > h;
+  }
+
+  sun.position.set(target.x + 110, 220, target.z + 80);
+  sun.target.position.copy(target);
+}
+
+controls.target.set(0, 20, R);
+camera.position.setFromSphericalCoords(85, THREE.MathUtils.degToRad(74), THREE.MathUtils.degToRad(35)).add(controls.target);
+resize(); labels();
+
+const clock = new THREE.Clock();
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(clock.getDelta(), .05);
+  update(dt);
+  renderer.render(scene, camera);
+  if (recorder && recorder.state === 'recording') {
+    recLeft -= dt;
+    $('msg').textContent = '● 녹화 중… 남은 시간 ' + Math.max(0, Math.ceil(recLeft)) + '초 (이 창을 그대로 두세요)';
+    if (recLeft <= 0) recorder.stop();
+  }
+});
+</script>
+</body>
+</html>
