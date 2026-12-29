@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>영상 기획서</title>
+<style>
+  :root{--ink:#1f2937;--sub:#5b6574;--line:#dbe1e6;--teal:#1f7a6e;--bg:#f4f7f7;--bad:#b42318}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 'Malgun Gothic','Apple SD Gothic Neo',sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+  main{max-width:1160px;margin:auto;padding:32px 20px 64px}
+  h1{font-size:30px;line-height:1.3;margin:0 0 6px} h2{font-size:21px;margin:38px 0 12px} h3{font-size:17px;margin:26px 0 8px}
+  .sub{color:var(--sub);margin:0}
+  dl{display:grid;grid-template-columns:130px 1fr;gap:6px 16px;margin:0;background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+  dt{color:var(--sub)} dd{margin:0}
+  .wrap{overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:10px}
+  table{border-collapse:collapse;width:100%;min-width:860px;font-size:15px}
+  th,td{padding:10px 12px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+  tr:last-child td{border-bottom:0} th{background:#e8f0ef;white-space:nowrap}
+  .n{white-space:nowrap;font-variant-numeric:tabular-nums} .act{font-weight:700;color:var(--teal)}
+  .extra{color:var(--sub);font-size:14px;margin-top:4px}
+  #check{margin:18px 0 0;padding:12px 16px;border-radius:10px;background:#e3f3ec} #check.bad{background:#fdeceb;color:var(--bad)}
+  #check ul{margin:4px 0 0;padding-left:20px} .missing{color:var(--bad);font-weight:700}
+  @media(max-width:600px){dl{grid-template-columns:1fr;gap:0}dd{margin-bottom:10px}}
+  @media print{body{background:#fff}.wrap{overflow:visible}table{min-width:0;font-size:12px}tr{break-inside:avoid}}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+const PLAN = {
+  "title": "고흐의 방은 파란색이 아니었다",
+  "summary": "아팠던 화가가 쉼을 담아 그린 방. 파란 벽은 원래 보라색이었고, 진짜 방은 그 색도 아니었어요.",
+  "minSeconds": 180,
+  "maxSeconds": 300,
+  "overview": {
+    "상태": "확정 (2026년 12월 28일)",
+    "분위기": "신비롭고 아름답게. 어둠 속의 랜턴 빛, 물감 동굴, 새벽",
+    "화면": "가로 16:9",
+    "모리의 역할": "물감 속을 탐험해 숨은 색을 찾고 전해 줘요",
+    "첫 번째 반전": "그림 속 파란 벽은 원래 옅은 보라색이었어요 (장면 3, 4)",
+    "두 번째 반전": "진짜 방의 벽은 하얀색이었던 듯해요. 보라색은 고흐가 고른 색으로 풀이돼요 (장면 6)",
+    "미리 심을 단서": "샷 2-2에서 모리 손에 묻는 하얀 가루. 샷 6-2에서 다시 나와요"
+  },
+  "scenes": [
+    {
+      "title": "어둠 속의 파란 방",
+      "place": "모리가 상상한 전시실",
+      "role": "누구나 아는 그림에 비밀이 있다고 알려 궁금하게 해요",
+      "light": "깊은 어둠, 랜턴의 노란빛, 그림의 파란색",
+      "sound": "아주 낮은 울림, 랜턴이 켜지는 작은 소리",
+      "shots": [
+        {
+          "seconds": 7,
+          "start": "캄캄한 전시실 한가운데에 모리가 등을 보이고 서 있어요. 오른손에 꺼진 랜턴을 들었고, 카메라는 멀리 뒤에 있어요.",
+          "action": "랜턴에 불이 켜져요.",
+          "end": "노란빛이 퍼져 앞쪽 벽에 걸린 파란 방 그림이 보여요. 모리는 검은 실루엣이에요.",
+          "camera": "고정",
+          "voice": "아주 유명한 방이 하나 있어요.",
+          "caption": ""
+        },
+        {
+          "seconds": 6,
+          "start": "모리의 오른쪽 어깨 너머로 그림이 화면 가운데에 작게 보여요.",
+          "action": "카메라가 그림으로 천천히 다가가요.",
+          "end": "그림 속 파란 벽이 화면을 가득 채워요.",
+          "camera": "앞으로 이동",
+          "voice": "고흐가 그린 침실. 벽은 온통 파란색이죠.",
+          "caption": ""
+        },
+        {
+          "seconds": 6,
+          "start": "모리의 옆얼굴이 크게 보여요. 고글은 이마에 있고, 왼손이 고글 테에 닿아 있어요.",
+          "action": "모리가 고글을 눈으로 내려요.",
+          "end": "고글을 쓴 모리의 렌즈에 파란 벽이 비쳐요.",
+          "camera": "고정",
+          "voice": "그런데 이 파란색에는 비밀이 있어요.",
+          "caption": ""
+        },
+        {
+          "seconds": 6,
+          "start": "고글을 쓴 모리가 그림 바로 앞에 서 있어요. 랜턴은 오른손에 있어요.",
+          "action": "모리의 몸이 작은 빛으로 바뀌어요.",
+          "end": "사람은 사라지고, 노란 빛 한 점이 그림 앞에 떠 있어요.",
+          "camera": "고정",
+          "voice": "그림이 태어난 날로 가 볼게요.",
+          "caption": ""
+        }
+      ]
+    },
+    {
+      "title": "아를의 노란 집",
+      "place": "프랑스 아를, 1888년 가을",
+      "role": "고흐가 어떤 마음으로 방을 그렸는지 들려주고, 하얀 가루 단서를 심어요",
+      "light": "새벽의 푸른빛에서 황금빛 아침, 다시 달빛으로",
+      "sound": "새벽 새소리, 느린 피아노",
+      "shots": [
+        {
+          "seconds": 8,
+          "start": "해 뜨기 전 푸른 골목에 블록으로 지은 노란 집이 서 있어요. 모리는 오른쪽 아래에 작게 서서 집을 올려다봐요. 고글은 이마에 있어요.",
+          "action": "아침 햇빛이 집을 위에서부터 물들여요.",
+          "end": "집 전체가 황금빛으로 빛나요. 모리는 같은 자리에 서 있어요.",
+          "camera": "고정, 넓게",
+          "voice": "1888년, 프랑스 남쪽 도시 아를. 고흐는 노란 집에 살았어요.",
+          "caption": "1888년, 프랑스 아를"
+        },
+        {
+          "seconds": 6,
+          "start": "열린 현관문 안쪽. 모리의 왼손이 그늘진 안쪽 벽에 닿아 있어요. 벽 색은 어두워서 잘 보이지 않아요.",
+          "action": "모리가 왼손으로 벽을 쓸어내려요.",
+          "end": "모리의 왼손바닥에 하얀 가루가 묻어 있어요.",
+          "camera": "가까이, 고정",
+          "voice": "",
+          "caption": ""
+        },
+        {
+          "seconds": 7,
+          "start": "작은 손님방이 어둑해요. 빈 침대 하나가 있고, 모리는 문가에 서 있어요.",
+          "action": "햇살이 침대 위로 길게 들어와요.",
+          "end": "빈 침대와 베개가 따뜻한 빛에 잠겨 있어요.",
+          "camera": "고정",
+          "voice": "친구 고갱을 기다리며, 손님방도 준비했죠.",
+          "caption": ""
+        },
+        {
+          "seconds": 7,
+          "start": "고흐가 옆방 침대에 등을 돌리고 누워 있어요. 얼굴은 보이지 않고, 창밖은 노을이에요.",
+          "action": "창밖이 노을에서 밤으로 바뀌어요.",
+          "end": "파란 달빛이 이불 위에 내려앉아 있어요. 고흐는 그대로 누워 있어요.",
+          "camera": "고정",
+          "voice": "그러다 몸이 아파, 며칠을 침대에 누워 지냈어요.",
+          "caption": ""
+        },
+        {
+          "seconds": 8,
+          "start": "아침. 고흐가 이젤 앞에 등을 보이고 앉아 있어요. 붓 끝이 하얀 캔버스 바로 앞에 있어요.",
+          "action": "붓이 노란 선 하나를 그어요.",
+          "end": "하얀 캔버스에 침대 모양의 첫 노란 선이 남아 있어요.",
+          "camera": "어깨 너머, 고정",
+          "voice": "다시 일어난 고흐는, 자신이 쉬던 그 방을 그렸어요.",
+          "caption": ""
+        }
+      ]
+    },
+    {
+      "title": "편지 속의 다른 색",
+      "place": "고흐의 책상 앞, 밤",
+      "role": "편지로 첫 번째 반전을 열어요",
+      "light": "촛불의 주황빛에서 신비로운 보랏빛으로",
+      "sound": "종이가 스치는 소리, 음악이 잠깐 멈춤",
+      "shots": [
+        {
+          "seconds": 6,
+          "start": "어두운 책상 위에 봉투가 놓여 있어요. 모리는 책상 왼쪽에서 랜턴을 들고 봉투를 내려다봐요.",
+          "action": "봉투 속 편지가 공중으로 떠올라요.",
+          "end": "펼쳐진 편지가 모리의 눈높이에 떠 있어요. 글씨는 읽을 수 없는 선으로 그려요.",
+          "camera": "고정",
+          "voice": "고흐는 동생 테오에게 이 그림 이야기를 썼어요.",
+          "caption": ""
+        },
+        {
+          "seconds": 7,
+          "start": "편지가 화면을 가득 채워요. 모든 줄이 검은색이에요.",
+          "action": "편지의 한 줄이 보랏빛으로 빛나기 시작해요.",
+          "end": "검은 줄 사이에서 한 줄만 보라색으로 빛나요.",
+          "camera": "고정",
+          "voice": "그런데 편지 속의 벽은, 파란색이 아니었어요.",
+          "caption": ""
+        },
+        {
+          "seconds": 6,
+          "start": "모리가 편지를 내려다보고 있어요. 얼굴에 보랏빛이 비쳐요.",
+          "action": "모리가 고개를 들어요.",
+          "end": "모리가 놀란 눈으로 카메라 쪽을 바라봐요.",
+          "camera": "모리 얼굴, 고정",
+          "voice": "옅은 보라색이었죠.",
+          "caption": "편지에 적힌 벽: 옅은 보라색"
+        }
+      ]
+    },
+    {
+      "title": "물감 속 동굴",
+      "place": "그림의 물감 조각 안",
+      "role": "탐험가 모리가 색이 변한 증거를 직접 찾아요. 영상에서 가장 아름다운 장면이에요",
+      "light": "하늘색 수정 동굴에서 숨은 보라색으로",
+      "sound": "물방울 울림, 유리 같은 종소리",
+      "shots": [
+        {
+          "seconds": 7,
+          "start": "손톱보다 작아진 모리가 거대한 파란 물감 벽 앞에 서 있어요. 고글을 썼고, 오른손에 랜턴을 들었어요. 벽에 좁은 틈이 있어요.",
+          "action": "모리가 틈 안으로 걸어 들어가요.",
+          "end": "밖에는 파란 벽만 보이고, 틈 안에서 노란빛이 새어 나와요.",
+          "camera": "고정, 넓게",
+          "voice": "정말일까요? 물감 조각 속으로 들어가 볼게요.",
+          "caption": ""
+        },
+        {
+          "seconds": 9,
+          "start": "하늘색 수정으로 덮인 동굴 입구. 모리는 화면 왼쪽에 있고, 오른쪽 안은 깜깜해요.",
+          "action": "모리가 동굴 안쪽으로 걸어가요.",
+          "end": "모리가 화면 오른쪽, 깜깜한 벽 앞에 서 있어요. 랜턴은 허리 높이예요.",
+          "camera": "옆에서 고정",
+          "voice": "빛을 받은 겉은 우리가 아는 파란색이에요. 하지만 빛이 닿지 않은 안쪽은요?",
+          "caption": ""
+        },
+        {
+          "seconds": 10,
+          "start": "깜깜한 벽 앞에 선 모리의 뒷모습. 랜턴이 허리 높이에서 발밑만 비춰요.",
+          "action": "모리가 랜턴을 머리 위로 들어 올려요.",
+          "end": "동굴 전체가 보라색 수정으로 반짝여요. 모리는 팔을 든 작은 실루엣이에요.",
+          "camera": "고정, 아주 넓게",
+          "voice": "보라색이었어요.",
+          "caption": ""
+        },
+        {
+          "seconds": 8,
+          "start": "보라색 벽을 크게 확대한 모습. 붉은 알갱이와 파란 알갱이가 섞여 있어요.",
+          "action": "붉은 알갱이들이 빛을 받아 투명해져요.",
+          "end": "파란 알갱이만 남아 벽이 하늘색으로 보여요.",
+          "camera": "고정",
+          "voice": "붉은 물감이 오랜 빛에 바래고, 파란 기운만 남은 거예요.",
+          "caption": "알갱이는 이해를 돕는 그림이에요"
+        },
+        {
+          "seconds": 8,
+          "start": "다시 전시실. 원래 크기로 돌아온 모리가 파란 방 그림 앞에 등을 보이고 서 있어요.",
+          "action": "그림 속 벽이 파란색에서 보라색으로 물들어요.",
+          "end": "그림 속 방이 옅은 보라색 벽으로 바뀌어 있어요.",
+          "camera": "고정",
+          "voice": "처음 이 방은 이런 빛깔에 가까웠을 거예요.",
+          "caption": "색의 진하기는 추정이에요"
+        }
+      ]
+    },
+    {
+      "title": "쉼을 그린 사람",
+      "place": "보랏빛 방, 강가, 화가의 방",
+      "role": "고흐가 이 방을 왜 세 번이나 그렸는지 전하며 마음을 움직여요",
+      "light": "부드러운 보랏빛, 비 오는 밤의 남색, 따뜻한 창가 빛",
+      "sound": "잔잔한 현악기, 멀리서 들리는 빗소리",
+      "shots": [
+        {
+          "seconds": 8,
+          "start": "보랏빛 방 안. 모리가 빈 침대 옆에 서 있고, 고글은 이마에 있어요.",
+          "action": "모리가 침대 끝에 앉아요.",
+          "end": "모리가 두 손을 무릎에 두고 조용한 방 안에 앉아 있어요.",
+          "camera": "천천히 고정",
+          "voice": "고흐가 색으로 담고 싶었던 건 쉼이었어요. 보는 사람의 마음까지 쉬게 하는 방이요.",
+          "caption": ""
+        },
+        {
+          "seconds": 7,
+          "start": "비 오는 밤. 강물은 낮고, 노란 집이 강 건너 멀리 작게 보여요.",
+          "action": "강물이 차올라요.",
+          "end": "물이 집 앞 골목까지 넘쳐 있어요. 집의 노란색이 물에 비쳐요.",
+          "camera": "고정, 넓게",
+          "voice": "하지만 강물이 넘쳐, 그림은 습기에 상하고 말았어요.",
+          "caption": ""
+        },
+        {
+          "seconds": 6,
+          "start": "얼룩진 방 그림이 탁자 위에 누워 있어요. 두 손이 신문지를 그림 위쪽에 들고 있어요.",
+          "action": "두 손이 신문지를 그림 위에 덮어요.",
+          "end": "그림이 신문지에 덮여 보이지 않아요. 두 손은 신문지 위에 놓여 있어요.",
+          "camera": "위에서, 고정",
+          "voice": "신문지를 덮어 말렸지만, 잉크가 번졌어요.",
+          "caption": ""
+        },
+        {
+          "seconds": 8,
+          "start": "이젤에 새하얀 캔버스가 놓여 있어요. 왼쪽 벽에는 상한 첫 그림이 기대어 있어요.",
+          "action": "캔버스에 같은 방이 서서히 나타나요.",
+          "end": "첫 그림과 닮은 새 그림이 이젤 위에 완성되어 있어요.",
+          "camera": "고정",
+          "voice": "이듬해 고흐는 같은 방을 다시 그렸어요. 그리고 한 번 더.",
+          "caption": "1889년"
+        },
+        {
+          "seconds": 9,
+          "start": "고흐의 두 손이 손바닥 두 뼘 크기의 작은 방 그림을 들고 있어요. 아래에는 빈 탁자가 있어요.",
+          "action": "두 손이 작은 그림을 탁자에 내려놓아요.",
+          "end": "창가 빛을 받은 작은 그림이 탁자 위에 놓여 있고, 두 손은 화면 밖으로 나가 있어요.",
+          "camera": "위에서, 고정",
+          "voice": "가장 작은 그림은, 어머니와 여동생을 위한 것이었어요.",
+          "caption": ""
+        }
+      ]
+    },
+    {
+      "title": "하얀 가루의 비밀",
+      "place": "전시실, 그리고 진짜 방",
+      "role": "끝난 줄 알았을 때 두 번째 반전을 보여줘요",
+      "light": "은은한 전시실 빛에서 눈부신 흰색, 마지막에 보랏빛",
+      "sound": "소리가 사라졌다가 종소리 하나로 다시 시작",
+      "shots": [
+        {
+          "seconds": 7,
+          "start": "어두운 전시실 벽에 방 그림 세 점이 나란히 걸려 있어요. 모리는 등을 보이고 서서 왼손을 쥐고 있어요.",
+          "action": "세 그림이 함께 밝아져요.",
+          "end": "세 그림이 은은하게 빛나고, 모리의 그림자가 뒤로 길게 뻗어 있어요.",
+          "camera": "고정, 넓게",
+          "voice": "지금 세 그림은 서로 다른 도시에 있어요.",
+          "caption": "암스테르담 · 시카고 · 파리"
+        },
+        {
+          "seconds": 6,
+          "start": "모리가 꼭 쥔 왼손을 가슴 앞에서 내려다봐요.",
+          "action": "모리가 왼손을 펴요.",
+          "end": "펼친 손바닥 위에서 하얀 가루가 반짝여요.",
+          "camera": "가까이, 고정",
+          "voice": "그런데 이 하얀 가루는 뭐였을까요?",
+          "caption": ""
+        },
+        {
+          "seconds": 7,
+          "start": "손바닥의 하얀 가루가 화면을 크게 채워요.",
+          "action": "가루가 공중으로 흩날려요.",
+          "end": "화면 전체가 하얀 가루로 뒤덮여 새하얘요.",
+          "camera": "고정",
+          "voice": "고흐는 노란 집 안쪽이 하얗다고 편지에 적었어요.",
+          "caption": ""
+        },
+        {
+          "seconds": 9,
+          "start": "새하얀 벽이 화면을 가득 채워요.",
+          "action": "카메라가 뒤로 천천히 물러나요.",
+          "end": "벽이 모두 하얀 진짜 침실이 한눈에 보여요. 모리는 문가에 작게 서 있어요.",
+          "camera": "뒤로 이동",
+          "voice": "진짜 방의 벽은 파란색도 보라색도 아닌, 하얀색이었던 듯해요.",
+          "caption": "고흐의 편지를 바탕으로 한 추정"
+        },
+        {
+          "seconds": 10,
+          "start": "하얀 방 가운데 고흐가 등을 보이고 서 있어요. 손에 든 붓 끝이 하얀 벽에 닿아 있어요.",
+          "action": "붓 끝에서 보랏빛이 벽으로 번져요.",
+          "end": "방 전체가 옅은 보랏빛이에요. 고흐는 붓을 벽에 댄 채 서 있어요.",
+          "camera": "고정, 넓게",
+          "voice": "보라색은 눈에 보인 색이 아니라, 고흐가 고른 쉼의 색이었을지도 몰라요.",
+          "caption": "화가의 선택으로 보는 풀이예요"
+        }
+      ]
+    },
+    {
+      "title": "남아 있는 방",
+      "place": "노란 집이 있던 자리, 새벽",
+      "role": "사라진 집과 남은 마음을 겹쳐 조용한 여운을 남겨요",
+      "light": "새벽 남색, 랜턴의 노란빛, 마지막 보랏빛",
+      "sound": "바람 소리, 피아노 한 음씩",
+      "shots": [
+        {
+          "seconds": 8,
+          "start": "새벽 골목에 노란 집이 서 있어요. 모리는 왼쪽 아래에서 랜턴을 들고 집을 바라봐요.",
+          "action": "노란 집이 빛 알갱이로 흩어져요.",
+          "end": "집이 있던 자리가 비어 있고, 그 위로 새벽별이 보여요.",
+          "camera": "고정, 넓게",
+          "voice": "노란 집은 이제 남아 있지 않아요.",
+          "caption": "1944년 폭격으로 부서진 뒤 철거"
+        },
+        {
+          "seconds": 7,
+          "start": "모리가 빈터 한가운데에 서서 오른손에 랜턴을 들고 있어요.",
+          "action": "모리가 랜턴을 땅에 내려놓아요.",
+          "end": "랜턴이 땅 위에서 빛나고, 모리는 그 옆에 무릎을 굽히고 있어요.",
+          "camera": "낮은 높이, 고정",
+          "voice": "하지만 쉬고 싶던 한 사람의 마음은",
+          "caption": ""
+        },
+        {
+          "seconds": 10,
+          "start": "빈터에 놓인 랜턴이 가운데에서 빛나고, 모리는 그 왼쪽에 무릎을 굽히고 있어요.",
+          "action": "랜턴 빛이 보랏빛 방 모양으로 피어올라요.",
+          "end": "벽이 비치는 보랏빛 방이 별 아래 떠 있고, 모리가 그 안에 있어요.",
+          "camera": "고정, 아주 넓게",
+          "voice": "그 방에 아직 남아 있어요.",
+          "caption": ""
+        },
+        {
+          "seconds": 6,
+          "start": "별 아래 보랏빛 방이 작게 빛나고 있어요.",
+          "action": "화면이 서서히 어두워져요.",
+          "end": "깜깜한 화면에 랜턴의 노란 빛 한 점만 남아 있어요.",
+          "camera": "고정",
+          "voice": "",
+          "caption": ""
+        }
+      ]
+    }
+  ],
+  "captions": [
+    "말 자막: 내레이션을 그대로 보여줘요. 화면 아래 가운데에 한 번에 두 줄까지, 한 줄은 20글자 안팎으로 써요.",
+    "설명 자막: 샷 목록에 '자막'이라고 적힌 9개예요. 왼쪽 위에 말 자막보다 작게 넣어, 두 자막이 겹치지 않게 해요.",
+    "모양: 흰 글씨에 어두운 그림자를 넣어요. 새하얀 화면인 샷 6-3과 6-4에서는 글씨 뒤에 반투명한 어두운 띠를 깔아요.",
+    "시간: 녹음이 끝난 뒤 목소리에 맞춰요. 말이 시작될 때 나타나고, 끝나면 사라져요. 샷이 바뀐 뒤까지 남기지 않아요.",
+    "나누기: 뜻이 이어지는 곳에서 줄을 바꿔요. 샷 4-2와 4-3 사이의 반전은 미리 보이지 않게, '보라색이었어요'는 랜턴이 다 올라간 다음에 띄워요.",
+    "비워 둘 곳: 말이 없는 샷 2-2와 7-4에는 말 자막을 넣지 않아요.",
+    "추정 표시: 샷 4-5, 6-4, 6-5의 설명 자막은 사실과 추정을 나누는 글이라 빼지 않아요.",
+    "파일: 말 자막은 영상에 새기고, 같은 내용의 한국어 자막 파일(SRT)도 만들어 번역용으로 보관해요. 유튜브에는 글이 겹치지 않게 다른 언어 자막만 올려요.",
+    "세로 영상(1080×1920): 위 규칙에서 자리만 달라요. 아래쪽은 앱의 버튼과 글에 가려지므로 두 자막 모두 위쪽 안전 영역(가로 120~888, 세로 288~840)에 왼쪽 맞춤으로 넣어요. 한 줄은 12글자 안팎, 중요한 낱말만 크게 하거나 색을 넣어요. 영상을 뽑기 전에 안전선 검사를 꼭 통과해야 해요."
+  ],
+  "notes": [
+    "고흐의 편지 원문 누리집이 열리지 않아, 편지 내용은 그 편지를 소개한 기사와 백과사전으로 확인했어요. 대본을 확정하기 전에 원문을 한 번 더 봐 주세요.",
+    "실제 방이 하얗다는 말은 '집 안을 하얗게 칠했다'는 편지에서 이끌어 낸 추정이에요. 단정하는 말로 바꾸지 마세요.",
+    "물감 조각 조사는 시카고에 있는 두 번째 그림에서 한 거예요. 원래 보라색의 정확한 진하기는 알 수 없어요.",
+    "고흐의 얼굴은 보여주지 않고 뒷모습과 손만 나와요. 편지에 없는 말을 고흐의 말처럼 쓰지 않아요.",
+    "아픈 모습은 조용히 누운 뒷모습으로만 보여줘요.",
+    "미술관 사진은 쓰지 않아요. 방과 그림은 모두 블록 모양으로 새로 만들어요.",
+    "고글은 장면 1의 샷 1-3부터 1-4까지, 장면 4의 샷 4-1부터 4-3까지만 눈에 써요. 나머지는 이마에 있어요."
+  ],
+  "sources": [
+    {
+      "name": "The Art Newspaper: 고흐의 침실에 숨은 이야기",
+      "url": "https://www.theartnewspaper.com/2020/10/09/the-most-famous-bedroom-in-art-history-secrets-of-van-goghs-nocturnal-life"
+    },
+    {
+      "name": "위키백과(영어): 아를의 침실",
+      "url": "https://en.wikipedia.org/wiki/Bedroom_in_Arles"
+    },
+    {
+      "name": "미국과학진흥협회(AAAS): 고흐 그림의 원래 색 분석",
+      "url": "https://www.aaas.org/news/scientific-analysis-reveals-vincent-van-goghs-true-colors"
+    },
+    {
+      "name": "Science Friday: 고흐의 침실 벽 색",
+      "url": "https://www.sciencefriday.com/articles/van-goghs-bedroom-walls-werent-always-blue/"
+    }
+  ]
+};
+
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
+const time = s => Math.floor(s / 60) + ":" + String(Math.round(s % 60)).padStart(2, "0");
+const app = document.getElementById("app"), problems = [];
+const add = (...nodes) => app.append(...nodes);
+const cell = (value, where, name, cls) => {
+  const ok = String(value ?? "").trim();
+  if (!ok) problems.push(where + ": " + name + " 빠짐");
+  return el("td", ok || "빠짐", ok ? cls : "missing");
+};
+const table = heads => {
+  const w = el("div", null, "wrap"), t = el("table"), tr = el("tr"), h = el("thead"), b = el("tbody");
+  heads.forEach(x => { const th = el("th", x); th.scope = "col"; tr.append(th); });
+  h.append(tr); t.append(h, b); w.append(t); return [w, b];
+};
+const list = items => { const u = el("ul"); items.forEach(x => u.append(x instanceof Node ? x : el("li", x))); return u; };
+
+document.title = PLAN.title + " 기획서";
+add(el("h1", PLAN.title), el("p", PLAN.summary, "sub"));
+const check = el("div"); check.id = "check"; add(check);
+
+add(el("h2", "한눈에 보기"));
+const dl = el("dl");
+Object.entries(PLAN.overview).forEach(([k, v]) => dl.append(el("dt", k), el("dd", v)));
+add(dl);
+
+add(el("h2", "장면 목록"));
+const [sceneWrap, sceneBody] = table(["장면", "시간", "제목", "장소", "하는 역할", "빛과 색", "소리"]);
+add(sceneWrap, el("h2", "샷 목록"));
+
+let clock = 0, count = 0;
+PLAN.scenes.forEach((scene, i) => {
+  const from = clock, no = i + 1, where = "장면 " + no;
+  add(el("h3", where + ". " + scene.title));
+  const [wrap, body] = table(["번호", "길이", "시작 모습", "행동 하나", "끝 모습"]);
+  if (!scene.shots.length) problems.push(where + ": 샷이 없음");
+  scene.shots.forEach((shot, j) => {
+    const id = no + "-" + (j + 1), sec = Number(shot.seconds), valid = sec > 0, tr = el("tr");
+    const len = cell(valid ? sec + "초" : "", "샷 " + id, "길이", "n");
+    if (valid) { len.append(el("div", time(clock) + "~" + time(clock + sec), "extra")); clock += sec; }
+    const act = cell(shot.action, "샷 " + id, "행동", "");
+    if (act.className !== "missing") { const a = el("div", act.textContent, "act"); act.textContent = ""; act.append(a); }
+    [["카메라", shot.camera], ["말", shot.voice], ["자막", shot.caption]].forEach(([k, v]) => { if (v) act.append(el("div", k + ": " + v, "extra")); });
+    tr.append(el("td", id, "n"), len, cell(shot.start, "샷 " + id, "시작 모습"), act, cell(shot.end, "샷 " + id, "끝 모습"));
+    body.append(tr); count++;
+  });
+  add(wrap);
+  const row = el("tr");
+  row.append(el("td", no, "n"), el("td", time(from) + "~" + time(clock), "n"), cell(scene.title, where, "제목"), cell(scene.place, where, "장소"),
+    cell(scene.role, where, "역할"), cell(scene.light, where, "빛과 색"), cell(scene.sound, where, "소리"));
+  sceneBody.append(row);
+});
+
+if (PLAN.captions?.length) add(el("h2", "자막 규칙"), list(PLAN.captions));
+if (PLAN.notes.length) add(el("h2", "만들 때 조심할 점"), list(PLAN.notes));
+add(el("h2", "출처"));
+if (PLAN.sources.length) add(list(PLAN.sources.map(s => { const li = el("li"), a = el("a", s.name); a.href = s.url; li.append(a); return li; })));
+else { add(el("p", "아직 없어요.", "sub")); problems.push("출처가 없음"); }
+
+if (clock < PLAN.minSeconds || clock > PLAN.maxSeconds)
+  problems.push("전체 길이 " + time(clock) + " (목표 " + time(PLAN.minSeconds) + "~" + time(PLAN.maxSeconds) + ")");
+check.append(el("strong", "장면 " + PLAN.scenes.length + "개 · 샷 " + count + "개 · 전체 " + time(clock) + (problems.length ? " · 고칠 곳 " + problems.length + "개" : " · 빠진 항목 없음")));
+if (problems.length) { check.className = "bad"; check.append(list(problems)); }
+</script>
+</body>
+</html>

@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>고흐의 방은 파란색이 아니었다</title>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+<script src="../shared.js"></script>
+<script src="sets.js"></script>
+<script>const SCENES = {};</script>
+<script src="scene1.js"></script><script src="scene2.js"></script><script src="scene3.js"></script><script src="scene4.js"></script>
+<script src="scene5.js"></script><script src="scene6.js"></script><script src="scene7.js"></script>
+</head>
+<body><p style="font:18px sans-serif;padding:2em">장면을 준비하고 있어요…</p>
+<script type="module">
+import * as THREE from 'three';
+// 주소 끝에 ?scene=2 를 붙이면 장면 2만, 붙이지 않으면 전체를 이어서 보여줘요
+await new Promise(r => setTimeout(r, 50));
+const only = +new URLSearchParams(location.search).get('scene'), ids = SCENES[only] ? [only] : Object.keys(SCENES).map(Number);
+const kit = createKit(THREE), film = { shots: [], lines: [], notes: [], cues: [], fades: [], warm: [] }, table = [], parts = [];
+let at = 0;
+for (const id of ids) {
+  const sc = SCENES[id](THREE), from = at;
+  if (from) film.fades.push(from);
+  const move = l => ({ ...l, from: l.from + from, to: l.to + from });
+  film.lines.push(...(sc.lines || []).map(move)); film.notes.push(...(sc.notes || []).map(move));
+  film.cues.push(...(sc.cues || []).map(c => ({ ...c, at: c.at + from })));
+  sc.shots.forEach((shot, i) => {
+    const made = shot.make?.(kit), start = at;
+    for (const [a, b, text, band] of shot.lines || []) film.lines.push({ from: start + a, to: start + b, text, band });
+    if (shot.note) film.notes.push({ from: start + .4, to: start + shot.seconds - .3, text: shot.note });
+    for (const [a, play] of shot.cues || []) film.cues.push({ at: start + a, play });
+    film.shots.push({ id: shot.id, seconds: shot.seconds }); film.warm.push(start + shot.seconds * .6);
+    table.push(({ renderer, local, t }) => made ? (made.update(local, t), renderer.render(made.scene, made.camera)) : sc.draw({ renderer, shot: i, local, t: t - from }));
+    at += shot.seconds;
+  });
+  parts.push({ from, to: at, ambience: sc.ambience });
+}
+createPlayer({ THREE, ...film, title: only ? `장면 ${only}. ${SCENES[only](THREE).title}` : '고흐의 방은 파란색이 아니었다', fileName: only ? 'scene' + only : 'van-gogh-room',
+  draw: a => table[a.shot](a),
+  ambience(audio, out) { parts.forEach(p => { p.gain = audio.createGain(); p.gain.gain.value = 0; p.gain.connect(out); p.ambience?.(audio, p.gain); }); },
+  onTime(t, audio) { parts.forEach(p => p.gain?.gain.setTargetAtTime(t >= p.from && t < p.to ? 1 : 0, audio.currentTime, .35)); },
+  nav: '<a href="?">전체 보기</a>' + Object.keys(SCENES).map(n => `<a href="?scene=${n}">장면 ${n}</a>`).join('') });
+</script>
+</body>
+</html>

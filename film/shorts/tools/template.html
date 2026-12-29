@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=1080, height=1920">
+<title>고흐의 방은 파란색이 아니었다</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=Gowun+Dodum&display=block">
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+<style>
+  body { margin: 0; background: #000; }
+  #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: #000; }
+  #scene, #dark { position: absolute; inset: 0; width: 1080px; height: 1920px; }
+  #dark { background: #000; opacity: 0; }
+  /* 글자는 세 앱의 안전 영역이 겹치는 곳(가로 120~888, 세로 288~840)에 둬요 */
+  .cap, .note { position: absolute; left: 0; width: 1080px; visibility: hidden; opacity: 0; }
+  .cap { top: 384px; z-index: 3; }
+  .note { top: 306px; z-index: 3; }
+  .box { position: absolute; left: 132px; width: max-content; }
+  .ln { display: block; white-space: nowrap; font: 700 74px/1.36 "Gowun Batang", serif; letter-spacing: -.035em; word-spacing: -.04em; color: #fff; text-shadow: 0 2px 5px rgba(4,6,20,.85), 0 4px 26px rgba(4,6,20,.75); }
+  .w { display: inline-block; white-space: pre; }
+  .em { font-size: 1.2em; line-height: 1.13; }
+  .b { color: #9fd0ff; } .v { color: #d9b8ff; } .g { color: #ffdc8c; }
+  .band .box::before { content: ""; position: absolute; inset: -8px -12px; border-radius: 22px; background: rgba(13,14,36,.74); }
+  .band .ln { position: relative; }
+  .note .box { display: flex; align-items: center; gap: 14px; font: 400 36px/1.4 "Gowun Dodum", sans-serif; letter-spacing: -.02em; color: #fff; white-space: nowrap; text-shadow: 0 2px 6px rgba(4,6,20,.95), 0 0 18px rgba(4,6,20,.8); }
+  .note i { width: 34px; height: 7px; border-radius: 4px; background: #ffdc8c; transform-origin: 0 50%; }
+  .note.band .box::before { inset: -2px -12px; border-radius: 14px; } .note.band i, .note.band b { position: relative; } .note b { font-weight: 400; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="__TOTAL__" data-width="1080" data-height="1920" data-fps="30">
+  <canvas id="scene" data-layout-allow-overflow width="1080" height="1920"></canvas>
+  <div id="dark"></div>
+  <div id="captions" data-track-kind="captions">
+__CAPTIONS__
+  </div>
+  <audio id="sound" src="assets/mix.wav" data-start="0" data-duration="__TOTAL__" data-track-index="2" data-volume="1"></audio>
+</div>
+<script>globalThis.VERTICAL = true; const SCENES = {};</script>
+__SCRIPTS__
+<script type="module">
+import * as THREE from 'three';
+const tl = gsap.timeline({ paused: true });
+for (const el of document.querySelectorAll('.cap, .note')) {
+  const a = +el.dataset.from, z = +el.dataset.to;
+  tl.set(el, { visibility: 'visible', opacity: 1 }, a);
+  if (el.matches('.cap')) tl.fromTo(el.querySelectorAll('.w'), { y: 20, opacity: 0 }, { y: 0, opacity: 1, duration: .42, ease: 'power2.out', stagger: .075 }, a);
+  else { tl.fromTo(el.querySelector('i'), { scaleX: 0 }, { scaleX: 1, duration: .45, ease: 'power2.out' }, a); tl.fromTo(el.querySelector('b'), { opacity: 0 }, { opacity: 1, duration: .4 }, a + .15); }
+  tl.to(el, { opacity: 0, duration: .2, ease: 'power2.in' }, z - .2); tl.set(el, { opacity: 0, visibility: 'hidden' }, z);
+}
+tl.set({}, {}, __TOTAL__);
+if (!window.CAPTIONS_ONLY) {
+  const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('scene'), antialias: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(1); renderer.setSize(1080, 1920, false); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  const film = window.film = buildFilm(THREE), dark = document.getElementById('dark');
+  window.renderAt = t => { dark.style.opacity = film.draw(renderer, Math.max(0, Math.min(t, film.total - 1e-3))).dark; };
+  window.addEventListener('hf-seek', e => renderAt(Number(e.detail?.time) || 0));
+  renderAt(window.__hfThreeTime ?? 0);
+}
+await document.fonts.ready;
+window.__timelines = window.__timelines || {}; window.__timelines.main = tl;
+</script>
+</body>
+</html>

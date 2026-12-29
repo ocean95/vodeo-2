@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>영상 기획서</title>
+<style>
+  :root{--ink:#1f2937;--sub:#5b6574;--line:#dbe1e6;--teal:#1f7a6e;--bg:#f4f7f7;--bad:#b42318}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 'Malgun Gothic','Apple SD Gothic Neo',sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+  main{max-width:1160px;margin:auto;padding:32px 20px 64px}
+  h1{font-size:30px;line-height:1.3;margin:0 0 6px} h2{font-size:21px;margin:38px 0 12px} h3{font-size:17px;margin:26px 0 8px}
+  .sub{color:var(--sub);margin:0}
+  dl{display:grid;grid-template-columns:130px 1fr;gap:6px 16px;margin:0;background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+  dt{color:var(--sub)} dd{margin:0}
+  .wrap{overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:10px}
+  table{border-collapse:collapse;width:100%;min-width:860px;font-size:15px}
+  th,td{padding:10px 12px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+  tr:last-child td{border-bottom:0} th{background:#e8f0ef;white-space:nowrap}
+  .n{white-space:nowrap;font-variant-numeric:tabular-nums} .act{font-weight:700;color:var(--teal)}
+  .extra{color:var(--sub);font-size:14px;margin-top:4px}
+  #check{margin:18px 0 0;padding:12px 16px;border-radius:10px;background:#e3f3ec} #check.bad{background:#fdeceb;color:var(--bad)}
+  #check ul{margin:4px 0 0;padding-left:20px} .missing{color:var(--bad);font-weight:700}
+  @media(max-width:600px){dl{grid-template-columns:1fr;gap:0}dd{margin-bottom:10px}}
+  @media print{body{background:#fff}.wrap{overflow:visible}table{min-width:0;font-size:12px}tr{break-inside:avoid}}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+// 이 부분만 이번 영상 내용으로 바꿔요. 아래 값은 쓰는 방법을 보여주는 예시예요.
+const PLAN = {
+  title: "예시 제목",
+  summary: "이야기의 핵심 한 문장",
+  minSeconds: 180, maxSeconds: 300,          // 목표 길이
+  overview: {
+    "분위기": "신비롭고 아름답게",
+    "화면": "가로 16:9",
+    "첫 번째 반전": "예시",
+    "두 번째 반전": "예시",
+    "미리 심을 단서": "예시"
+  },
+  scenes: [
+    { title: "첫 장면", place: "장소", role: "궁금증을 만들어요", light: "새벽빛, 푸른색", sound: "바람 소리",
+      shots: [
+        { seconds: 6,
+          start: "모리가 언덕 아래에 등을 보이고 서 있어요. 카메라는 멀리 뒤쪽에 있어요.",
+          action: "모리가 랜턴을 머리 위로 들어 올려요.",
+          end: "랜턴 빛이 언덕 전체를 비추고, 모리의 팔이 위로 뻗어 있어요.",
+          camera: "고정", voice: "", caption: "" }
+      ] }
+  ],
+  notes: ["만들 때 조심할 점"],
+  sources: [ /* { name: "페이지 이름", url: "https://..." } */ ]
+};
+
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
+const time = s => Math.floor(s / 60) + ":" + String(Math.round(s % 60)).padStart(2, "0");
+const app = document.getElementById("app"), problems = [];
+const add = (...nodes) => app.append(...nodes);
+const cell = (value, where, name, cls) => {
+  const ok = String(value ?? "").trim();
+  if (!ok) problems.push(where + ": " + name + " 빠짐");
+  return el("td", ok || "빠짐", ok ? cls : "missing");
+};
+const table = heads => {
+  const w = el("div", null, "wrap"), t = el("table"), tr = el("tr"), h = el("thead"), b = el("tbody");
+  heads.forEach(x => { const th = el("th", x); th.scope = "col"; tr.append(th); });
+  h.append(tr); t.append(h, b); w.append(t); return [w, b];
+};
+const list = items => { const u = el("ul"); items.forEach(x => u.append(x instanceof Node ? x : el("li", x))); return u; };
+
+document.title = PLAN.title + " 기획서";
+add(el("h1", PLAN.title), el("p", PLAN.summary, "sub"));
+const check = el("div"); check.id = "check"; add(check);
+
+add(el("h2", "한눈에 보기"));
+const dl = el("dl");
+Object.entries(PLAN.overview).forEach(([k, v]) => dl.append(el("dt", k), el("dd", v)));
+add(dl);
+
+add(el("h2", "장면 목록"));
+const [sceneWrap, sceneBody] = table(["장면", "시간", "제목", "장소", "하는 역할", "빛과 색", "소리"]);
+add(sceneWrap, el("h2", "샷 목록"));
+
+let clock = 0, count = 0;
+PLAN.scenes.forEach((scene, i) => {
+  const from = clock, no = i + 1, where = "장면 " + no;
+  add(el("h3", where + ". " + scene.title));
+  const [wrap, body] = table(["번호", "길이", "시작 모습", "행동 하나", "끝 모습"]);
+  if (!scene.shots.length) problems.push(where + ": 샷이 없음");
+  scene.shots.forEach((shot, j) => {
+    const id = no + "-" + (j + 1), sec = Number(shot.seconds), valid = sec > 0, tr = el("tr");
+    const len = cell(valid ? sec + "초" : "", "샷 " + id, "길이", "n");
+    if (valid) { len.append(el("div", time(clock) + "~" + time(clock + sec), "extra")); clock += sec; }
+    const act = cell(shot.action, "샷 " + id, "행동", "");
+    if (act.className !== "missing") { const a = el("div", act.textContent, "act"); act.textContent = ""; act.append(a); }
+    [["카메라", shot.camera], ["말", shot.voice], ["자막", shot.caption]].forEach(([k, v]) => { if (v) act.append(el("div", k + ": " + v, "extra")); });
+    tr.append(el("td", id, "n"), len, cell(shot.start, "샷 " + id, "시작 모습"), act, cell(shot.end, "샷 " + id, "끝 모습"));
+    body.append(tr); count++;
+  });
+  add(wrap);
+  const row = el("tr");
+  row.append(el("td", no, "n"), el("td", time(from) + "~" + time(clock), "n"), cell(scene.title, where, "제목"), cell(scene.place, where, "장소"),
+    cell(scene.role, where, "역할"), cell(scene.light, where, "빛과 색"), cell(scene.sound, where, "소리"));
+  sceneBody.append(row);
+});
+
+if (PLAN.notes.length) add(el("h2", "만들 때 조심할 점"), list(PLAN.notes));
+add(el("h2", "출처"));
+if (PLAN.sources.length) add(list(PLAN.sources.map(s => { const li = el("li"), a = el("a", s.name); a.href = s.url; li.append(a); return li; })));
+else { add(el("p", "아직 없어요.", "sub")); problems.push("출처가 없음"); }
+
+if (clock < PLAN.minSeconds || clock > PLAN.maxSeconds)
+  problems.push("전체 길이 " + time(clock) + " (목표 " + time(PLAN.minSeconds) + "~" + time(PLAN.maxSeconds) + ")");
+check.append(el("strong", "장면 " + PLAN.scenes.length + "개 · 샷 " + count + "개 · 전체 " + time(clock) + (problems.length ? " · 고칠 곳 " + problems.length + "개" : " · 빠진 항목 없음")));
+if (problems.length) { check.className = "bad"; check.append(list(problems)); }
+</script>
+</body>
+</html>

@@ -9,3 +9,13 @@
 # 녹화한 영상
 *.mp4
 *.webm
+
+# 설치 프로그램과 만든 결과물은 올리지 않아요
+node_modules/
+film/tools/ffmpeg/
+film/shorts/renders/
+film/shorts/assets/
+film/shorts/index.html
+.hyperframes/
+film/tools/supertonic/
+film/shorts/assets/

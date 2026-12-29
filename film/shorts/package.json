@@ -1,0 +1,18 @@
+{
+  "name": "van-gogh-shorts",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "music": "node tools/music.mjs",
+    "safe": "node tools/build.mjs && node tools/safe-check.mjs --sheet",
+    "film": "node tools/film.mjs",
+    "dub": "node tools/build.mjs --no-voice && ..\\tools\\supertonic\\.venv\\Scripts\\python -X utf8 tools/dub.py",
+    "mix": "node tools/mix.mjs"
+  },
+  "devDependencies": {
+    "hyperframes": "0.10.79",
+    "plinkfx": "0.3.0",
+    "puppeteer-core": "25.19.0"
+  }
+}
